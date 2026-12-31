@@ -13,7 +13,7 @@ ASSETS = Path(__file__).parent / "assets"
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 # Three colours: deep green, bright green and white. Weight and icons carry severity, not extra hues.
 BADGES = {
-    "CRITICAL": ("▲", "bg-brand-900 text-white"),
+    "CRITICAL": ("▲", "bg-red-700 text-white"),
     "HIGH": ("◆", "border border-brand-900 text-brand-900"),
     "MEDIUM": ("●", "bg-brand-100 text-brand-900"),
     "LOW": ("○", "border border-brand-100 text-brand-900"),
@@ -196,7 +196,7 @@ def _label(name):
 
 def _status(value):
     if value == "BLOCKED":
-        return ('<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-900 px-2.5 py-0.5 '
+        return ('<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-700 px-2.5 py-0.5 '
                 'text-xs font-semibold text-white">&#10005; Blocked</span>')
     return ('<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-100 px-2.5 py-0.5 '
             'text-xs font-semibold text-brand-900">&#10003; Ready for review</span>')
@@ -207,6 +207,30 @@ def _count_rows(path):
         return 0
     with path.open(encoding="utf-8", newline="") as handle:
         return sum(1 for _ in csv.DictReader(handle))
+
+
+def _reconciliation(data_dir, exceptions):
+    """A table taking the expected document count to the count in the new system."""
+    sides = {}
+    for side in ("legacy", "target"):
+        path = Path(data_dir) / side / "documents.csv"
+        if not path.exists():
+            return ""
+        with path.open(encoding="utf-8", newline="") as handle:
+            sides[side] = {row["document_id"] for row in csv.DictReader(handle)}
+    old, new = sides["legacy"], sides["target"]
+    absent = sum(e["rule_code"] == "REQUIRED_DOC_MISSING" for e in exceptions)
+    lines = [("Documents expected (required for each customer)", len(old) + absent, True),
+             ("Never captured in the old system", f"− {absent}", False),
+             ("Documents in the old system", len(old), True),
+             ("Not moved to the new system", f"− {len(old - new)}", False),
+             ("Extra copies created in the new system", f"+ {len(new - old)}", False),
+             ("Documents in the new system", len(new), True)]
+    rows = "".join(
+        f'<tr class="border-t border-brand-100 {"font-bold" if total else ""}"><td class="py-2 {"" if total else "pl-5"}">{label}</td>'
+        f'<td class="py-2 text-right tabular-nums">{value}</td></tr>' for label, value, total in lines)
+    return (f'<section class="{CARD} p-6"><h2 class="text-lg font-bold">How the document numbers add up</h2>'
+            f'<table class="mt-3 w-full max-w-xl text-sm"><tbody>{rows}</tbody></table></section>')
 
 
 def _hero(overall, data_dir, detected):
@@ -241,7 +265,7 @@ def _summary(overall):
              ("Customers with no issues", f"{rate:.0%}", f"{customers - overall['customers_affected']} of {customers}")]
     tile_html = "".join(
         f'<div class="{CARD} border-t-4 border-t-brand-500 p-5"><p class="text-sm font-semibold text-brand-700">{label}</p>'
-        f'<p class="mt-2 text-4xl font-bold tabular-nums text-brand-900">{escape(str(value))}</p>'
+        f'<p class="mt-2 text-4xl font-bold tabular-nums {"text-red-700" if label == "Critical issues" and value else "text-brand-900"}">{escape(str(value))}</p>'
         f'<p class="text-sm text-brand-700">{note}</p></div>' for label, value, note in tiles)
     steps = [f"Fix the {critical} critical issues.",
              f"Work through the other {overall['exceptions'] - critical} issues.",
@@ -270,7 +294,7 @@ def _chart(dimensions):
         parts = "".join(
             f'<span class="h-5 last:rounded-r {colour}" style="width:{100 * count / largest:.1f}%" '
             f'title="{count} {kind}"></span>'
-            for count, kind, colour in ((critical, "critical", "bg-brand-900"), (other, "other", "bg-brand-500")) if count)
+            for count, kind, colour in ((critical, "critical", "bg-red-700"), (other, "other", "bg-brand-500")) if count)
         bars.append(
             f'<button type="button" data-pick="{escape(s["dimension"])}" '
             f'aria-label="{_label(s["dimension"])}: {s["exceptions"]} issues, {critical} critical. Show them." '
@@ -281,7 +305,7 @@ def _chart(dimensions):
             f'<span class="flex gap-0.5">{parts}</span>'
             f'<span class="text-right font-bold tabular-nums">{s["exceptions"]}</span></button>')
     key = "".join(f'<span class="flex items-center gap-1.5"><i class="size-3 rounded-sm {colour}"></i>{name}</span>'
-                  for name, colour in (("Critical", "bg-brand-900"), ("Other", "bg-brand-500")))
+                  for name, colour in (("Critical", "bg-red-700"), ("Other", "bg-brand-500")))
     return (f'<section class="{CARD} p-6"><div class="flex flex-wrap justify-between gap-2">'
             f'<h2 class="text-lg font-bold">Where the problems are</h2><div class="flex gap-4 text-sm">{key}</div></div>'
             '<p class="mb-3 text-sm text-brand-700">Select a row to see those issues.</p>'
@@ -448,7 +472,7 @@ def write_report(scores, exceptions, data_dir, out_dir, status_map=None):
     detected = max((e["detected_at"] for e in exceptions), default=None)
     status_map = status_map or {}
     panels = {
-        "summary": ("Summary", _summary(overall) + _chart(dimensions) + _scorecard([overall, *dimensions])),
+        "summary": ("Summary", _summary(overall) + _reconciliation(data_dir, exceptions) + _chart(dimensions) + _scorecard([overall, *dimensions])),
         "issues": (f"Issues ({len(exceptions)})", _exceptions(
             exceptions, dimensions, _document_links(data_dir, out_dir), data_dir, status_map)),
         "customers": ("Customers", population(data_dir, out_dir, exceptions, status_map)),

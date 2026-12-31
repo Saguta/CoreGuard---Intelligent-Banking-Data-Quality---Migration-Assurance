@@ -17,8 +17,11 @@ FIELDS = [("Name", "full_name", "customer_name"), ("Date of birth", "date_of_bir
           ("Status", "status_code", "status"), ("Branch", "branch_code", "branch"),
           ("Address", "address", "address")]
 CARD = "rounded-xl border border-brand-100 bg-white"
-GOOD = '<span class="text-brand-700">&#10003; {}</span>'
-BAD = '<span class="font-bold text-brand-950">&#10005; {}</span>'
+GOOD = '<span class="font-semibold text-green-700">&#10003; {}</span>'
+BAD = '<span class="font-bold text-red-700">&#10005; {}</span>'
+PILL = '<span class="whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold text-white {}">{} {}</span>'
+NO_EXCEPTION = PILL.format("bg-green-700", "&#10003;", "No exception")
+NOTED = PILL.format("bg-red-700", "&#10005;", "Exception noted")
 
 
 def _read(data_dir, *parts):
@@ -128,12 +131,12 @@ def population(data_dir, out_dir, exceptions, status_map):
         confirmed += not raised and not differences
 
         if raised:
-            state, badge = "flagged", BAD.format(f"{len(raised)} exception{'s' if len(raised) > 1 else ''}")
+            state, badge = "flagged", NOTED
         elif differences:
             # The engine passed it but the direct comparison did not: worth a person's attention.
             state, badge = "flagged", BAD.format("passed, but values differ: please check")
         else:
-            state, badge = "clean", GOOD.format("matched")
+            state, badge = "clean", NO_EXCEPTION
         reasons = "".join(f'<li>{escape(e["rule_code"].replace("_", " ").capitalize())}: '
                           f'{escape(str(e["details"] or ""))}</li>' for e in raised)
         cards.append(
@@ -142,7 +145,7 @@ def population(data_dir, out_dir, exceptions, status_map):
             f'<span class="font-mono text-xs text-brand-700">{escape(cif)} &rarr; {escape(", ".join(target_cifs) or "none")}</span>'
             f'<span class="mr-auto font-medium">{escape(legacy["full_name"])}</span>{badge}</summary>'
             '<div class="space-y-4 px-2 pt-2 pb-5">'
-            + (f'<ul class="list-disc pl-5 text-sm font-semibold text-brand-900">{reasons}</ul>' if reasons else "")
+            + (f'<ul class="list-disc pl-5 text-sm font-semibold text-red-700">{reasons}</ul>' if reasons else "")
             + _table(["Field", "Legacy", "Migrated", "Check"], field_rows)
             + _table(["Document", "Legacy file", "Migrated file", "Check"], document_rows)
             + "</div></details>")
@@ -157,9 +160,9 @@ def population(data_dir, out_dir, exceptions, status_map):
               'py-1.5 text-sm aria-pressed:bg-brand-900 aria-pressed:text-white dark:border-slate-700" '
               'aria-pressed="{}">{}</button>')
     buttons = (button.format("", "true", f"All {len(customers)}")
-               + button.format("clean", "false", "Matched")
-               + button.format("flagged", "false", "Needs attention"))
-    return (f'<section id="customers" class="{CARD} p-6"><div class="flex flex-wrap items-center gap-2">'
+               + button.format("clean", "false", "No exception")
+               + button.format("flagged", "false", "Exception noted"))
+    return (f'<section class="{CARD} p-6"><div class="flex flex-wrap items-center gap-2">'
             '<h2 class="mr-auto text-lg font-semibold">All customers: old and new system</h2>'
             f'{buttons}<input id="find" type="search" placeholder="Name or CIF" aria-label="Find a customer" '
             'class="rounded-lg border border-brand-100 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"></div>'
