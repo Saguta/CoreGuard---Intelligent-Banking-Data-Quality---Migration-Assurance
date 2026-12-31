@@ -1,0 +1,11 @@
+  @theme {
+    --color-brand-950: #00291d;
+    --color-brand-900: #004a34;
+    --color-brand-700: #00703c;
+    --color-brand-500: #009a44;
+    --color-brand-100: #d9ebe0;
+    --color-brand-50: #f4f8f5;
+    --font-sans: "Segoe UI", system-ui, sans-serif;
+  }
+  /* One light appearance, so the page looks the same on every manager's screen. */
+  @custom-variant dark (&:where(.dark, .dark *));

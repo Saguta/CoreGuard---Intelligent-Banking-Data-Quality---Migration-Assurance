@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoreGuard | Migration readiness</title>
+<script>__TAILWIND__</script>
+<style type="text/tailwindcss">
+__STYLE__</style>
+</head>
+<body class="min-h-screen bg-brand-50 text-brand-950 antialiased">
+
+<header class="sticky top-0 z-10 border-b border-brand-100 bg-white print:static">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6">
+    <div class="flex items-center gap-2.5 py-3">
+      <svg viewBox="0 0 24 24" class="size-8" aria-hidden="true"><path class="fill-brand-900" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m8 12 3 3 5-6" fill="none" stroke="white" stroke-width="2.2"/></svg>
+      <span class="text-xl font-bold text-brand-900">CoreGuard</span>
+    </div>
+    <nav class="flex self-stretch print:hidden" aria-label="Report sections">__TABS__</nav>
+    <div class="ml-auto flex items-center gap-3 py-2 print:hidden">
+      <p id="run-note" class="max-w-xs text-right text-xs text-brand-700"></p>
+      <button id="run" type="button" hidden class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-900 focus-visible:outline-4 focus-visible:outline-brand-500 disabled:cursor-wait disabled:opacity-70">
+        <span id="spinner" hidden class="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+        <span id="run-label">&#9654; Run validation</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+__HERO__
+
+<main class="mx-auto max-w-6xl space-y-6 px-6 py-8">
+<pre id="error" hidden class="overflow-x-auto rounded-xl bg-brand-950 p-4 text-sm text-white"></pre>
+__BODY__
+<p class="border-t border-brand-100 pt-4 text-center text-sm text-brand-700">Demonstration on synthetic data. CoreGuard supports human review and never approves a migration.</p>
+</main>
+
+<script>
+__SCRIPT__</script>
+</body>
+</html>

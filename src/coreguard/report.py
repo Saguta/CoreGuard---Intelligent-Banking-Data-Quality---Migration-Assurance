@@ -10,6 +10,7 @@ from urllib.parse import quote
 from coreguard.population import population
 
 ASSETS = Path(__file__).parent / "assets"
+WEB = Path(__file__).parent / "web"  # page layout, theme and browser script
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 # Three colours: deep green, bright green and white. Weight and icons carry severity, not extra hues.
 BADGES = {
@@ -28,149 +29,6 @@ MEANING = {
     "uniqueness": "Records or files duplicated",
     "validity": "Expired or impossible values",
 }
-
-PAGE = """<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CoreGuard | Migration readiness</title>
-<script>__TAILWIND__</script>
-<style type="text/tailwindcss">
-  @theme {
-    --color-brand-950: #00291d;
-    --color-brand-900: #004a34;
-    --color-brand-700: #00703c;
-    --color-brand-500: #009a44;
-    --color-brand-100: #d9ebe0;
-    --color-brand-50: #f4f8f5;
-    --font-sans: "Segoe UI", system-ui, sans-serif;
-  }
-  /* One light appearance, so the page looks the same on every manager's screen. */
-  @custom-variant dark (&:where(.dark, .dark *));
-</style>
-</head>
-<body class="min-h-screen bg-brand-50 text-brand-950 antialiased">
-
-<header class="sticky top-0 z-10 border-b border-brand-100 bg-white print:static">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6">
-    <div class="flex items-center gap-2.5 py-3">
-      <svg viewBox="0 0 24 24" class="size-8" aria-hidden="true"><path class="fill-brand-900" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m8 12 3 3 5-6" fill="none" stroke="white" stroke-width="2.2"/></svg>
-      <span class="text-xl font-bold text-brand-900">CoreGuard</span>
-    </div>
-    <nav class="flex self-stretch print:hidden" aria-label="Report sections">__TABS__</nav>
-    <div class="ml-auto flex items-center gap-3 py-2 print:hidden">
-      <p id="run-note" class="max-w-xs text-right text-xs text-brand-700"></p>
-      <button id="run" type="button" hidden class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-900 focus-visible:outline-4 focus-visible:outline-brand-500 disabled:cursor-wait disabled:opacity-70">
-        <span id="spinner" hidden class="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
-        <span id="run-label">&#9654; Run validation</span>
-      </button>
-    </div>
-  </div>
-</header>
-
-__HERO__
-
-<main class="mx-auto max-w-6xl space-y-6 px-6 py-8">
-<pre id="error" hidden class="overflow-x-auto rounded-xl bg-brand-950 p-4 text-sm text-white"></pre>
-__BODY__
-<p class="border-t border-brand-100 pt-4 text-center text-sm text-brand-700">Demonstration on synthetic data. CoreGuard supports human review and never approves a migration.</p>
-</main>
-
-<script>
-const $ = id => document.getElementById(id);
-
-// Sections are tabs on screen; printing shows all of them.
-const tabs = document.querySelectorAll("[data-go]");
-function open_tab(name) {
-  if (!document.querySelector('[data-panel="' + name + '"]')) name = "summary";
-  for (const panel of document.querySelectorAll("[data-panel]"))
-    panel.classList.toggle("hidden", panel.dataset.panel !== name);
-  for (const tab of tabs) tab.setAttribute("aria-current", tab.dataset.go === name);
-}
-for (const tab of tabs) tab.onclick = () => { location.hash = tab.dataset.go; open_tab(tab.dataset.go); window.scrollTo(0, 0); };
-open_tab(location.hash.slice(1));
-
-// Run button: only works when the page is served by `python -m coreguard serve`.
-const run = $("run");
-if (location.protocol.startsWith("http")) run.hidden = false;
-else $("run-note").textContent = "To run from this page: python -m coreguard serve";
-
-async function follow(started) {
-  run.disabled = true;
-  $("spinner").hidden = false;
-  const seconds = Math.round((Date.now() - started) / 1000);
-  $("run-label").textContent = "Running… " + seconds + "s";
-  try {
-    const status = await (await fetch("/status")).json();
-    if (status.state === "running") return setTimeout(() => follow(started), 1000);
-    if (status.state === "done") return location.reload();
-    fail(status.log);
-  } catch (error) { fail("Lost contact with the server: " + error.message); }
-}
-function fail(message) {
-  run.disabled = false;
-  $("spinner").hidden = true;
-  $("run-label").textContent = "▶ Run validation";
-  $("error").textContent = message;
-  $("error").hidden = false;
-}
-run.onclick = async () => {
-  $("error").hidden = true;
-  $("run-note").textContent = "This usually takes about a minute.";
-  try {
-    const reply = await fetch("/run", { method: "POST", headers: { "X-CoreGuard": "1" } });
-    if (!reply.ok && reply.status !== 409) return fail("Could not start: HTTP " + reply.status);
-    follow(Date.now());
-  } catch (error) { fail("Is the server still running? " + error.message); }
-};
-
-// Filters for the whole population.
-const find = $("find"), picks = document.querySelectorAll("[data-show]");
-let show = "";
-function sift() {
-  for (const card of document.querySelectorAll("details.customer")) {
-    card.hidden = !((!show || card.dataset.state === show)
-      && card.querySelector("summary").textContent.toLowerCase().includes(find.value.toLowerCase()));
-  }
-  for (const pick of picks) pick.setAttribute("aria-pressed", pick.dataset.show === show);
-}
-if (find) {
-  find.oninput = sift;
-  for (const pick of picks) pick.onclick = () => { show = pick.dataset.show; sift(); };
-}
-
-// Filters for the exception list.
-const text = $("text"), severity = $("severity"), dimension = $("dimension");
-function filter() {
-  let shown = 0;
-  for (const row of $("rows").children) {
-    const match = (!severity.value || row.dataset.severity === severity.value)
-      && (!dimension.value || row.dataset.dimension === dimension.value)
-      && row.textContent.toLowerCase().includes(text.value.toLowerCase());
-    row.hidden = !match;
-    shown += match;
-  }
-  $("count").textContent = shown + " shown";
-  $("none").hidden = shown > 0;
-}
-if (text) {
-  text.oninput = severity.onchange = dimension.onchange = filter;
-  for (const bar of document.querySelectorAll("[data-pick]")) {
-    bar.onclick = () => {
-      dimension.value = dimension.value === bar.dataset.pick ? "" : bar.dataset.pick;
-      filter();
-      open_tab("issues");
-      $("list").scrollIntoView({ behavior: "smooth" });
-    };
-  }
-  filter();
-}
-</script>
-</body>
-</html>
-"""
-
 
 def _document_links(data_dir, out_dir):
     """Map document_id to a relative link, for documents whose file exists."""
@@ -455,9 +313,12 @@ def _exceptions(exceptions, dimensions, links, data_dir, status_map):
 
 def render(tabs, hero, body):
     parts = {"__TAILWIND__": (ASSETS / "tailwind.js").read_text(encoding="utf-8"),
+             "__STYLE__": (WEB / "theme.css").read_text(encoding="utf-8"),
+             "__SCRIPT__": (WEB / "app.js").read_text(encoding="utf-8"),
              "__TABS__": tabs, "__HERO__": hero, "__BODY__": body}
     # One pass, so text inside the data is never treated as a placeholder.
-    return re.sub("|".join(parts), lambda match: parts[match.group()], PAGE)
+    return re.sub("|".join(parts), lambda match: parts[match.group()],
+                  (WEB / "page.html").read_text(encoding="utf-8"))
 
 
 def empty_page():
