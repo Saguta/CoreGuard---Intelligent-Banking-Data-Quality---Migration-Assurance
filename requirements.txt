@@ -1,0 +1,10 @@
+# Versions follow Microsoft Fabric Runtime 1.3 (Spark 3.5, Python 3.11) where possible.
+pyspark==3.5.*
+pandas>=2.1,<2.3
+numpy>=1.26,<2
+pyarrow>=14,<18
+deltalake>=0.18,<1
+pillow>=10
+pypdf>=4
+reportlab>=4
+pytest>=8

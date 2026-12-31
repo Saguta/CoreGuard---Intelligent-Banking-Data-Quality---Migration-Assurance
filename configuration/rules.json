@@ -1,0 +1,40 @@
+{
+  "as_of_date": "2026-12-31",
+  "default_dates": ["1900-01-01", "1970-01-01"],
+  "blur_threshold": 100.0,
+  "status_map": {"A": "ACTIVE", "D": "DORMANT", "C": "CLOSED", "F": "FROZEN"},
+  "customer_types": ["INDIVIDUAL", "SELF_EMPLOYED", "STUDENT"],
+  "mandatory_fields": ["customer_name", "dob", "id_number", "address"],
+  "identity_types": ["NATIONAL_ID", "PASSPORT"],
+  "required_documents": {
+    "INDIVIDUAL": [["NATIONAL_ID", "PASSPORT"], ["PROOF_OF_RESIDENCE"], ["PROOF_OF_INCOME"]],
+    "SELF_EMPLOYED": [["NATIONAL_ID", "PASSPORT"], ["PROOF_OF_RESIDENCE"], ["PROOF_OF_INCOME"]],
+    "STUDENT": [["NATIONAL_ID", "PASSPORT"], ["PROOF_OF_RESIDENCE"], ["STUDENT_LETTER"]]
+  },
+  "rules": {
+    "CUSTOMER_MISSING": {"dimension": "completeness", "severity": "CRITICAL", "description": "Legacy customer has no record in target"},
+    "CUSTOMER_DUPLICATE": {"dimension": "uniqueness", "severity": "HIGH", "description": "Same identity number and date of birth on more than one target record"},
+    "MANDATORY_FIELD_MISSING": {"dimension": "completeness", "severity": "HIGH", "description": "Mandatory target field is blank"},
+    "ID_NUMBER_MISMATCH": {"dimension": "accuracy", "severity": "CRITICAL", "description": "Identity number differs between legacy and target"},
+    "NAME_TRUNCATED": {"dimension": "accuracy", "severity": "HIGH", "description": "Target name is a cut-off copy of the legacy name"},
+    "NAME_MISMATCH": {"dimension": "accuracy", "severity": "HIGH", "description": "Name differs between legacy and target"},
+    "DOB_MISMATCH": {"dimension": "accuracy", "severity": "CRITICAL", "description": "Date of birth differs between legacy and target"},
+    "DEFAULT_VALUE_SUBSTITUTED": {"dimension": "accuracy", "severity": "CRITICAL", "description": "Real date of birth replaced by a system default"},
+    "CUSTOMER_TYPE_INCORRECT": {"dimension": "validity", "severity": "HIGH", "description": "Target customer category is invalid or differs from legacy"},
+    "STATUS_MISTRANSLATED": {"dimension": "consistency", "severity": "CRITICAL", "description": "Target status does not match the translated legacy status code"},
+    "DOC_NOT_MIGRATED": {"dimension": "completeness", "severity": "CRITICAL", "description": "Document exists in legacy but not in target"},
+    "REQUIRED_DOC_MISSING": {"dimension": "completeness", "severity": "HIGH", "description": "Required document is absent in both legacy and target"},
+    "DOC_WRONG_CUSTOMER": {"dimension": "referential_integrity", "severity": "CRITICAL", "description": "Document is linked to a different customer in target"},
+    "DOC_ORPHANED": {"dimension": "referential_integrity", "severity": "CRITICAL", "description": "Document is linked to a customer that does not exist"},
+    "DOC_MISCLASSIFIED": {"dimension": "consistency", "severity": "HIGH", "description": "Document type changed during migration"},
+    "DOC_DUPLICATE": {"dimension": "uniqueness", "severity": "MEDIUM", "description": "Extra target document with the same content as another"},
+    "FILE_MISSING": {"dimension": "document_integrity", "severity": "CRITICAL", "description": "Inventory references a file that is not there"},
+    "CHECKSUM_MISMATCH": {"dimension": "document_integrity", "severity": "CRITICAL", "description": "File content differs from the recorded checksum"},
+    "INVALID_FORMAT": {"dimension": "document_integrity", "severity": "HIGH", "description": "File content does not match its extension"},
+    "FILE_CORRUPT": {"dimension": "document_integrity", "severity": "CRITICAL", "description": "File cannot be opened"},
+    "IMAGE_BLURRED": {"dimension": "document_integrity", "severity": "MEDIUM", "description": "Image sharpness is below the threshold"},
+    "DOC_EXPIRED": {"dimension": "validity", "severity": "HIGH", "description": "Identity document has expired"},
+    "EXPIRY_MISSING": {"dimension": "validity", "severity": "HIGH", "description": "Identity document has no expiry date"},
+    "DOC_INVALID_DATE": {"dimension": "validity", "severity": "HIGH", "description": "Issue date is blank, unreadable, in the future or not before expiry"}
+  }
+}
