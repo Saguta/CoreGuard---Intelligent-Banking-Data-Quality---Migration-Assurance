@@ -42,3 +42,18 @@ def test_fabric_build_is_self_contained(tmp_path):
     text = module.build(tmp_path / "out.py").read_text(encoding="utf-8")
     compile(text, "coreguard_fabric.py", "exec")
     assert "from coreguard" not in text and "ground_truth" not in text
+
+
+def test_report_escapes_values_from_the_data(tmp_path):
+    from datetime import datetime
+
+    from coreguard.report import write_report
+
+    score = {"dimension": "OVERALL", "sign_off_status": "BLOCKED", "exceptions": 1,
+             "critical_exceptions": 1, "customers_affected": 1, "legacy_customers": 1,
+             "customer_pass_rate": 0.0, "batch_id": "T"}
+    exception = {"severity": "CRITICAL", "rule_code": "NAME_MISMATCH", "entity_key": "L1",
+                 "cif": "L1", "description": "d", "details": "<script>x</script>",
+                 "detected_at": datetime(2026, 12, 31)}
+    page = write_report([score], [exception], tmp_path, tmp_path).read_text(encoding="utf-8")
+    assert "<script>x" not in page and "&lt;script&gt;x" in page

@@ -15,7 +15,7 @@ Design, data model, defect scenarios, roadmap and limitations: [docs/BLUEPRINT.m
 powershell -ExecutionPolicy Bypass -File setup.ps1
 $py = "$env:LOCALAPPDATA\coreguard\venv\Scripts\python.exe"
 & $py -m coreguard generate   # demo data in data/demo
-& $py -m coreguard run        # Delta tables in output/, scorecard and accuracy on screen
+& $py -m coreguard run --open # Delta tables and report.html in output/, opens the report
 & $py -m pytest
 ```
 

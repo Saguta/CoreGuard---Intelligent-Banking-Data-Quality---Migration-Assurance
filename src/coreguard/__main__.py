@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,7 @@ def main():
     run.add_argument("--data", default=str(ROOT / "data" / "demo"))
     run.add_argument("--out", default=str(ROOT / "output"))
     run.add_argument("--batch-id", default="DEMO-001")
+    run.add_argument("--open", action="store_true", help="open the HTML report in your browser")
     args = parser.parse_args()
 
     if args.command == "generate":
@@ -30,6 +32,7 @@ def main():
 
     from coreguard.evaluate import evaluate, read_truth
     from coreguard.pipeline import run_pipeline
+    from coreguard.report import write_report
     from coreguard.session import local_spark
 
     config = json.loads((ROOT / "configuration" / "rules.json").read_text(encoding="utf-8"))
@@ -43,6 +46,14 @@ def main():
             write_deltalake(str(Path(args.out) / name), frame.toPandas(), mode="overwrite",
                             schema_mode="overwrite")
         tables["migration_quality_score"].drop("batch_id").orderBy("dimension").show(truncate=False)
+
+        report = write_report(
+            [r.asDict() for r in tables["migration_quality_score"].collect()],
+            [r.asDict() for r in tables["quality_exceptions"].collect()],
+            args.data, args.out)
+        print(f"Report: {report.resolve()}")
+        if args.open:
+            webbrowser.open(report.resolve().as_uri())
 
         truth_file = Path(args.data) / "ground_truth" / "defects.csv"
         if truth_file.exists():
