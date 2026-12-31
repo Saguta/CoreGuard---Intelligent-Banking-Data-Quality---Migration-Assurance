@@ -25,6 +25,9 @@ Pushed to GitHub (`origin/main`), created private by mistake; the user wants it 
 Verified after a Windows restart: 11 tests passed; `python -m coreguard run` raised 24 of 24 expected
 exceptions; under 100 TIME_WAIT sockets afterwards. The built file has not run in real Fabric.
 
+Web page: `python -m coreguard serve` (Run button; Tailwind 4.3.5 vendored in `src/coreguard/assets`).
+`population.py` compares source files directly, independent of the rules, so users can verify matches.
+
 If the project folder is renamed, the editable install breaks. Fix offline by putting the new `src`
 path in `venv\Lib\site-packages\__editable__.coreguard-0.1.0.pth`.
 

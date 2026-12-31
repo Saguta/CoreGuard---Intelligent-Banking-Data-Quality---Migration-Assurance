@@ -53,7 +53,39 @@ def test_report_escapes_values_from_the_data(tmp_path):
              "critical_exceptions": 1, "customers_affected": 1, "legacy_customers": 1,
              "customer_pass_rate": 0.0, "batch_id": "T"}
     exception = {"severity": "CRITICAL", "rule_code": "NAME_MISMATCH", "entity_key": "L1",
+                 "dimension": "accuracy",
                  "cif": "L1", "description": "d", "details": "<script>x</script>",
                  "detected_at": datetime(2026, 12, 31)}
     page = write_report([score], [exception], tmp_path, tmp_path).read_text(encoding="utf-8")
     assert "<script>x" not in page and "&lt;script&gt;x" in page
+
+
+def test_server_only_serves_the_report_and_documents(tmp_path):
+    import threading
+    from http.client import HTTPConnection
+
+    from coreguard.serve import make_server
+
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "a.pdf").write_bytes(b"pdf")
+    (tmp_path / "secret.txt").write_text("no")
+    server = make_server(tmp_path, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def status(method, path, headers=None):
+        connection = HTTPConnection("127.0.0.1", server.server_address[1])
+        connection.request(method, path, headers=headers or {})
+        code = connection.getresponse().status
+        connection.close()
+        return code
+
+    try:
+        assert status("GET", "/output/report.html") == 200
+        assert status("GET", "/data/a.pdf") == 200
+        assert status("GET", "/secret.txt") == 404
+        assert status("GET", "/data/../secret.txt") == 404
+        assert status("GET", "/data/a.pdf", {"Host": "evil.example"}) == 403
+        assert status("POST", "/run") == 403
+    finally:
+        server.shutdown()
+        server.server_close()

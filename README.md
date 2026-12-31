@@ -16,6 +16,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 $py = "$env:LOCALAPPDATA\coreguard\venv\Scripts\python.exe"
 & $py -m coreguard generate   # demo data in data/demo
 & $py -m coreguard run --open # Delta tables and report.html in output/, opens the report
+& $py -m coreguard serve      # web page with a Run button at http://127.0.0.1:8765
 & $py -m pytest
 ```
 

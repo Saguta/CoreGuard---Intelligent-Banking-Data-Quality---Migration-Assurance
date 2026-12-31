@@ -1,4 +1,4 @@
-"""Command line: python -m coreguard generate | run"""
+"""Command line: python -m coreguard generate | run | serve"""
 
 import argparse
 import json
@@ -20,7 +20,15 @@ def main():
     run.add_argument("--out", default=str(ROOT / "output"))
     run.add_argument("--batch-id", default="DEMO-001")
     run.add_argument("--open", action="store_true", help="open the HTML report in your browser")
+    web = commands.add_parser("serve", help="open the web page with a Run button")
+    web.add_argument("--port", type=int, default=8765)
+    web.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+
+    if args.command == "serve":
+        from coreguard.serve import serve
+        serve(ROOT, args.port, open_browser=not args.no_browser)
+        return
 
     if args.command == "generate":
         from coreguard.generate import generate
@@ -50,7 +58,7 @@ def main():
         report = write_report(
             [r.asDict() for r in tables["migration_quality_score"].collect()],
             [r.asDict() for r in tables["quality_exceptions"].collect()],
-            args.data, args.out)
+            args.data, args.out, config["status_map"])
         print(f"Report: {report.resolve()}")
         if args.open:
             webbrowser.open(report.resolve().as_uri())
