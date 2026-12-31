@@ -38,6 +38,8 @@ real-world accuracy.
 
 ## Windows troubleshooting
 
+`No module named 'coreguard'` after renaming or moving the project folder: run `setup.ps1` again.
+
 `WinError 10048` or `Python worker failed to connect back` means Windows has run out of network
 ports. Check with `netstat -an -p tcp | find /c "TIME_WAIT"`, wait a few minutes and rerun.
 If the count stays in the thousands, restart Windows (use Restart, not Shut down).

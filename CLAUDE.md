@@ -20,12 +20,13 @@ Full requirements: `docs/PROJECT_BRIEF.md`.
 ## State (2026-12-31)
 Milestone 1 written: blueprint (`docs/BLUEPRINT.md`), generator, pipeline, 24 rules, tests,
 Fabric build (`dist/coreguard_fabric.py`). Demo data is the full document set (user's choice).
-No git repo yet.
+Pushed to GitHub (`origin/main`), created private by mistake; the user wants it public.
 
-Pending: rerun `pytest` and `python -m coreguard run` after a Windows restart. Sockets stuck in
-TIME_WAIT (PC up 97 days) stopped Spark from starting. Last full run: 10 passed, 1 failed;
-`test_blank_or_garbled_values_do_not_pass_silently` has never passed or reached its assertion.
-The built file has not run in real Fabric.
+Verified after a Windows restart: 11 tests passed; `python -m coreguard run` raised 24 of 24 expected
+exceptions; under 100 TIME_WAIT sockets afterwards. The built file has not run in real Fabric.
+
+If the project folder is renamed, the editable install breaks. Fix offline by putting the new `src`
+path in `venv\Lib\site-packages\__editable__.coreguard-0.1.0.pth`.
 
 Next: milestone 2 (Fabric deployment), see the blueprint. Not installed: Tesseract, GitHub CLI.
 
